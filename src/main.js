@@ -1,6 +1,7 @@
 import { Viewer } from './viewer.js';
 import { parseFile } from './loaders.js';
 import { makeZip, stlBinary, download } from './export.js';
+import { t, locales, getLang, setLang, onLangChange, applyDom, langName } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const viewer = new Viewer($('view'));
@@ -10,12 +11,12 @@ const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'modu
 let seq = 0;
 const pending = new Map();
 worker.onmessage = (e) => {
-  const { id, ok, result, error } = e.data;
+  const { id, ok, result, error, i18n } = e.data;
   const p = pending.get(id);
   pending.delete(id);
-  ok ? p.resolve(result) : p.reject(new Error(error));
+  ok ? p.resolve(result) : p.reject(Object.assign(new Error(error), { i18n }));
 };
-worker.onerror = (e) => setStatus('Ошибка движка: ' + e.message);
+worker.onerror = (e) => setStatus('status.engineError', { error: e.message });
 function call(cmd, args, transfer = []) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
@@ -27,17 +28,20 @@ function call(cmd, args, transfer = []) {
 // ---------- state ----------
 const state = { modelName: null, prep: null, result: null, type: 'two', partingMode: 'auto', layout: 'open', earPos: 'bed', boltMount: 'ears' };
 
-const TYPE_HINTS = {
-  two: 'Жёсткая форма из двух половин со штифтами, литником и воздушными каналами. Для смолы, воска, мыла, гипса, бетона.',
-  kit: 'Печатается основание с моделью и стенки. Заливаете силикон — получаете гибкую форму, в которую потом льёте отливки.',
-  tray: 'Плоский лоток с ячейками до 6×6. Для льда, шоколада, мыла, свечей. Проверяет, не застрянет ли отливка.',
-};
-
-function setStatus(text) {
-  const s = $('status');
-  s.textContent = text || '';
-  s.classList.toggle('on', !!text);
+// Status line keeps its key, so it can be re-translated on a language switch.
+let statusMsg = null;
+function setStatus(key, params) {
+  statusMsg = key ? { key, params } : null;
+  renderStatus();
 }
+function renderStatus() {
+  const s = $('status');
+  s.textContent = statusMsg ? t(statusMsg) : '';
+  s.classList.toggle('on', !!statusMsg);
+}
+
+// An error is shown from its i18n message when the engine sent one.
+const errMsg = (err) => err?.i18n || err?.message || String(err);
 
 function params() {
   const num = (id) => parseFloat($(id).value);
@@ -79,7 +83,7 @@ function syncVisibility() {
   for (const el of document.querySelectorAll('[data-for]')) {
     el.hidden = !el.dataset.for.split(' ').includes(state.type);
   }
-  $('typeHint').textContent = TYPE_HINTS[state.type];
+  $('typeHint').textContent = t(`hint.${state.type}`);
   $('partingRow').hidden = !(state.type === 'two' && state.partingMode === 'manual');
   $('ventRow').hidden = !$('vent').checked;
   $('boltRows').hidden = $('closure').value !== 'bolts';
@@ -112,21 +116,22 @@ async function run(stage) {
   try {
     const P = params();
     if (stage === 'prepare') {
-      setStatus('Подготовка модели…');
+      setStatus('status.preparing');
       state.prep = await call('prepare', { orientation: P.orientation, scale: P.scale, spin: P.spin });
       viewer.setModel(state.prep.mesh);
       onPrepared();
     }
-    setStatus('Строю форму…');
+    setStatus('status.building');
     const t0 = performance.now();
     const res = await call('build', params());
     state.result = res;
-    showResult(res, performance.now() - t0, stage === 'prepare');
-    setStatus('');
+    state.ms = performance.now() - t0;
+    showResult(stage === 'prepare');
+    setStatus(null);
   } catch (err) {
     state.result = null;
-    showError(err.message);
-    setStatus('');
+    showError(errMsg(err));
+    setStatus(null);
   } finally {
     busy = false;
     if (again) {
@@ -144,36 +149,41 @@ function schedule(stage) {
 }
 
 function onPrepared() {
-  const { size, volume, autoParting } = state.prep;
-  $('modelInfo').hidden = false;
-  $('modelInfo').innerHTML =
-    `<b>${escapeHtml(state.modelName)}</b><br>` +
-    `${size.map((v) => v.toFixed(1)).join(' × ')} мм · ${(volume / 1000).toFixed(1)} мл · ${state.tris.toLocaleString('ru-RU')} треуг.`;
+  const { size, autoParting } = state.prep;
   const r = $('partingZ');
   r.max = size[2].toFixed(1);
   if (state.partingMode === 'auto' || +r.value > size[2]) r.value = autoParting.toFixed(1);
-  $('partingOut').textContent = `${(+r.value).toFixed(1)} мм`;
+  renderModelInfo();
 }
 
-function showResult(res, ms, reframe) {
-  $('result').hidden = false;
-  $('warnings').innerHTML = res.warnings.map((w) => `<div class="warn">${escapeHtml(w)}</div>`).join('');
-  $('stats').innerHTML = Object.entries(res.stats)
-    .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`)
-    .join('') + `<dt>Расчёт</dt><dd>${(ms / 1000).toFixed(2)} с</dd>`;
-  $('notes').innerHTML = res.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+function renderModelInfo() {
+  $('partingOut').textContent = t('unit.mm', { v: +$('partingZ').value });
+  if (!state.prep) return;
+  const { size, volume } = state.prep;
+  const [x, y, z] = size.map((v) => Math.round(v * 10) / 10);
+  $('modelInfo').hidden = false;
+  $('modelInfo').innerHTML =
+    `<b>${escapeHtml(state.modelName)}</b><br>` +
+    escapeHtml(t('info.model', { x, y, z, ml: Math.round(volume / 100) / 10, tris: state.tris }));
+}
+
+function showResult(reframe) {
+  const res = state.result;
+  lastError = null;
+  renderResultText();
   $('parts').innerHTML = '';
   res.parts.forEach((p, i) => {
     const li = document.createElement('li');
     li.innerHTML =
       `<input type="checkbox" checked><span class="sw" style="background:#${p.color.toString(16).padStart(6, '0')}"></span>` +
-      `<span class="name">${escapeHtml(p.name)}<br><small style="color:var(--muted)">${p.file} · ${(p.indices.length / 3).toLocaleString('ru-RU')} треуг.</small></span>` +
+      `<span class="name"><span class="pname"></span><br><small class="pinfo" style="color:var(--muted)"></small></span>` +
       `<button class="dl">STL</button>`;
     li.querySelector('input').onchange = (e) => viewer.setPartVisible(i, e.target.checked);
     li.querySelector('.dl').onclick = () =>
       download(new Blob([stlBinary(p, p.file)], { type: 'model/stl' }), `${baseName()}_${p.file}`);
     $('parts').appendChild(li);
   });
+  renderPartNames();
   $('zip').disabled = false;
 
   viewer.setParts(res.parts);
@@ -186,9 +196,33 @@ function showResult(res, ms, reframe) {
   $('empty').hidden = true;
 }
 
-function showError(msg) {
+// Text of the result panel, re-run on a language switch.
+function renderResultText() {
+  const res = state.result;
+  if (!res) return;
   $('result').hidden = false;
-  $('warnings').innerHTML = `<div class="err">${escapeHtml(msg)}</div>`;
+  $('warnings').innerHTML = res.warnings.map((w) => `<div class="warn">${escapeHtml(t(w))}</div>`).join('');
+  $('stats').innerHTML =
+    res.stats.map(([k, v]) => `<dt>${escapeHtml(t(k))}</dt><dd>${escapeHtml(t(v))}</dd>`).join('') +
+    `<dt>${escapeHtml(t('stat.time'))}</dt><dd>${escapeHtml(t('stat.timeValue', { s: (state.ms / 1000).toFixed(2) }))}</dd>`;
+  $('notes').innerHTML = res.notes.map((n) => `<li>${escapeHtml(t(n))}</li>`).join('');
+}
+
+function renderPartNames() {
+  const items = $('parts').children;
+  state.result?.parts.forEach((p, i) => {
+    if (!items[i]) return;
+    items[i].querySelector('.pname').textContent = t(p.name);
+    items[i].querySelector('.pinfo').textContent = t('part.tris', { file: p.file, tris: p.indices.length / 3 });
+  });
+}
+
+let lastError = null;
+function showError(msg) {
+  lastError = msg;
+  state.result = null;
+  $('result').hidden = false;
+  $('warnings').innerHTML = `<div class="err">${escapeHtml(t(msg))}</div>`;
   $('stats').innerHTML = '';
   $('notes').innerHTML = '';
   $('parts').innerHTML = '';
@@ -210,9 +244,9 @@ function escapeHtml(s) {
 async function openFile(file) {
   if (!file) return;
   try {
-    setStatus('Читаю файл…');
+    setStatus('status.reading');
     const meshes = await parseFile(file);
-    setStatus('Проверяю сетку…');
+    setStatus('status.checking');
     const transfer = meshes.flatMap((m) => [m.positions.buffer, m.indices?.buffer].filter(Boolean));
     const loaded = await call('load', { meshes }, transfer);
     state.modelName = file.name;
@@ -220,8 +254,8 @@ async function openFile(file) {
     $('controls').disabled = false;
     await run('prepare');
   } catch (err) {
-    setStatus('');
-    showError(err.message);
+    setStatus(null);
+    showError(errMsg(err));
   }
 }
 
@@ -255,7 +289,7 @@ segmented('earPos', 'earPos', () => { syncVisibility(); schedule('build'); });
 segmented('boltMount', 'boltMount', () => { syncVisibility(); schedule('build'); });
 
 $('partingZ').addEventListener('input', (e) => {
-  $('partingOut').textContent = `${(+e.target.value).toFixed(1)} мм`;
+  $('partingOut').textContent = t('unit.mm', { v: +e.target.value });
   if (state.prep) {
     // Preview the plane on the bare model while dragging.
     viewer.showParts(false);
@@ -277,18 +311,52 @@ $('frame').onclick = () => viewer.frame();
 $('zip').onclick = async () => {
   if (!state.result) return;
   $('zip').disabled = true;
-  setStatus('Собираю архив…');
+  setStatus('status.zipping');
   try {
     const blob = await makeZip({ modelName: state.modelName, params: params(), prep: state.prep, result: state.result });
     download(blob, `${baseName()}_mold.zip`);
   } catch (err) {
-    showError('Не удалось собрать архив: ' + err.message);
+    showError({ key: 'err.zip', params: { error: err.message } });
   } finally {
     $('zip').disabled = false;
-    setStatus('');
+    setStatus(null);
   }
 };
 
+// ---------- language ----------
+function buildLangSwitch() {
+  const box = $('lang');
+  box.innerHTML = '';
+  for (const code of Object.keys(locales).sort()) {
+    const b = document.createElement('button');
+    b.textContent = code.toUpperCase();
+    b.title = langName(code);
+    b.dataset.v = code;
+    b.classList.toggle('on', code === getLang());
+    b.onclick = () => setLang(code);
+    box.appendChild(b);
+  }
+}
+
+onLangChange(() => {
+  applyDom();
+  buildLangSwitch();
+  syncVisibility();
+  renderStatus();
+  renderModelInfo();
+  if (state.result) {
+    renderResultText();
+    renderPartNames();
+  } else if (lastError) {
+    showError(lastError);
+  }
+});
+
+applyDom();
+buildLangSwitch();
 syncVisibility();
-setStatus('Загрузка движка…');
-call('init').then(() => setStatus(''), (e) => setStatus('Не удалось загрузить движок: ' + e.message));
+setStatus('status.engineLoading');
+call('init').then(
+  () => setStatus(null),
+  (e) => setStatus('status.engineFailed', { error: e.message }),
+);

@@ -1,82 +1,85 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Формы для литья — локальный генератор</title>
+  <title>Fox Molder</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <aside id="panel">
     <header>
-      <h1>Генератор форм</h1>
-      <p class="sub">Всё считается на этом компьютере, файлы никуда не отправляются.</p>
+      <div class="titlebar">
+        <h1>Fox Molder</h1>
+        <div class="seg small" id="lang" data-i18n-title="lang.label"></div>
+      </div>
+      <p class="sub" data-i18n="app.sub"></p>
     </header>
 
     <section>
       <label id="drop" class="drop" tabindex="0">
         <input id="file" type="file" accept=".stl,.obj,.3mf" hidden />
-        <strong>Открыть модель</strong>
-        <span>STL, OBJ или 3MF — или перетащите файл сюда</span>
+        <strong data-i18n="drop.title"></strong>
+        <span data-i18n="drop.sub"></span>
       </label>
       <div id="modelInfo" class="info" hidden></div>
     </section>
 
     <fieldset id="controls" disabled>
       <section>
-        <h2>1. Модель</h2>
+        <h2 data-i18n="sec.model"></h2>
         <div class="row">
-          <label for="orientation">Положение</label>
+          <label for="orientation" data-i18n="orientation.label"></label>
           <select id="orientation">
-            <option value="asis">Как есть</option>
-            <option value="upside">Вверх ногами</option>
-            <option value="front">На лицевую сторону</option>
-            <option value="side">На бок</option>
+            <option value="asis" data-i18n="orientation.asis"></option>
+            <option value="upside" data-i18n="orientation.upside"></option>
+            <option value="front" data-i18n="orientation.front"></option>
+            <option value="side" data-i18n="orientation.side"></option>
           </select>
         </div>
         <div class="row">
-          <label for="spin">Поворот в плане</label>
+          <label for="spin" data-i18n="spin.label"></label>
           <select id="spin">
             <option value="0">0°</option>
             <option value="90">90°</option>
           </select>
         </div>
         <div class="row">
-          <label for="scale">Масштаб, %</label>
+          <label for="scale" data-i18n="scale.label"></label>
           <input id="scale" type="number" min="1" max="2000" step="1" value="100" />
         </div>
       </section>
 
       <section>
-        <h2>2. Тип формы</h2>
+        <h2 data-i18n="sec.type"></h2>
         <div class="seg" id="type">
-          <button data-v="two" class="on">Двухсоставная</button>
-          <button data-v="kit">Под силикон</button>
-          <button data-v="tray">Лоток</button>
+          <button data-v="two" class="on" data-i18n="type.two"></button>
+          <button data-v="kit" data-i18n="type.kit"></button>
+          <button data-v="tray" data-i18n="type.tray"></button>
         </div>
         <p class="hint" id="typeHint"></p>
       </section>
 
       <section data-for="two">
         <div class="row">
-          <label for="wall">Стенка вокруг модели, мм</label>
+          <label for="wall" data-i18n="wall.label"></label>
           <input id="wall" type="number" min="4" max="60" step="0.5" value="5" />
         </div>
       </section>
 
       <section data-for="kit">
         <div class="row">
-          <label for="kitWall">Слой силикона вокруг, мм</label>
+          <label for="kitWall" data-i18n="kitWall.label"></label>
           <input id="kitWall" type="number" min="3" max="60" step="1" value="10" />
         </div>
       </section>
 
       <section data-for="two">
         <div class="row">
-          <label>Плоскость разъёма</label>
+          <label data-i18n="parting.label"></label>
           <div class="seg small" id="partingMode">
-            <button data-v="auto" class="on">Авто (самое широкое)</button>
-            <button data-v="manual">Задать</button>
+            <button data-v="auto" class="on" data-i18n="parting.auto"></button>
+            <button data-v="manual" data-i18n="parting.manual"></button>
           </div>
         </div>
         <div class="row" id="partingRow" hidden>
@@ -84,132 +87,132 @@
           <output id="partingOut"></output>
         </div>
         <div class="row">
-          <label for="pour">Литник Ø, мм</label>
+          <label for="pour" data-i18n="pour.label"></label>
           <input id="pour" type="number" min="3" max="30" step="0.5" value="8" />
         </div>
-        <p class="hint">Шире — для гипса и бетона, уже — для смолы.</p>
-        <div class="row check"><label><input id="vent" type="checkbox" checked /> Воздушные каналы</label></div>
+        <p class="hint" data-i18n="pour.hint"></p>
+        <div class="row check"><label><input id="vent" type="checkbox" checked /> <span data-i18n="vent.label"></span></label></div>
         <div class="row" id="ventRow">
-          <label for="ventD">Воздушный канал Ø, мм</label>
+          <label for="ventD" data-i18n="ventD.label"></label>
           <input id="ventD" type="number" min="1" max="10" step="0.5" value="2" />
         </div>
-        <div class="row check"><label><input id="lip" type="checkbox" checked /> Уплотнительный бортик вокруг полости</label></div>
+        <div class="row check"><label><input id="lip" type="checkbox" checked /> <span data-i18n="lip.label"></span></label></div>
         <div class="row">
-          <label for="closure">Стягивать</label>
+          <label for="closure" data-i18n="closure.label"></label>
           <select id="closure">
-            <option value="bolts" selected>Болтами M4 по углам</option>
-            <option value="clamps">Струбцинами (ничего не добавлять)</option>
-            <option value="bands">Резинками (канавки)</option>
+            <option value="bolts" selected data-i18n="closure.bolts"></option>
+            <option value="clamps" data-i18n="closure.clamps"></option>
+            <option value="bands" data-i18n="closure.bands"></option>
           </select>
         </div>
         <div id="boltRows">
           <div class="row">
-            <label>Крепление болтов</label>
+            <label data-i18n="boltMount.label"></label>
             <div class="seg small" id="boltMount">
-              <button data-v="ears" class="on">Ушки</button>
-              <button data-v="box">Коробка</button>
+              <button data-v="ears" class="on" data-i18n="boltMount.ears"></button>
+              <button data-v="box" data-i18n="boltMount.box"></button>
             </div>
           </div>
           <div class="row">
-            <label for="nutSide">Гайки</label>
+            <label for="nutSide" data-i18n="nutSide.label"></label>
             <select id="nutSide">
-              <option value="top" selected>Сверху, шляпки снизу</option>
-              <option value="bottom">Снизу, шляпки сверху</option>
+              <option value="top" selected data-i18n="nutSide.top"></option>
+              <option value="bottom" data-i18n="nutSide.bottom"></option>
             </select>
           </div>
           <div class="row" data-bolt="ears">
-            <label for="boltOffset">Вынос оси болта от стенки, мм</label>
+            <label for="boltOffset" data-i18n="boltOffset.label"></label>
             <input id="boltOffset" type="number" min="-15" max="40" step="0.5" value="1" />
           </div>
           <div class="row">
-            <label for="boltMargin">Пластик вокруг гайки, мм</label>
+            <label for="boltMargin" data-i18n="boltMargin.label"></label>
             <input id="boltMargin" type="number" min="1.2" max="15" step="0.2" value="2" />
           </div>
           <div class="row" data-bolt="ears">
-            <label>Ушки</label>
+            <label data-i18n="earPos.label"></label>
             <div class="seg small" id="earPos">
-              <button data-v="bed" class="on">У стола</button>
-              <button data-v="parting">У разъёма</button>
-              <button data-v="full">Во всю высоту</button>
+              <button data-v="bed" class="on" data-i18n="earPos.bed"></button>
+              <button data-v="parting" data-i18n="earPos.parting"></button>
+              <button data-v="full" data-i18n="earPos.full"></button>
             </div>
           </div>
           <div class="row" data-bolt="ears" id="earHRow">
-            <label for="earH">Высота ушек, мм</label>
+            <label for="earH" data-i18n="earH.label"></label>
             <input id="earH" type="number" min="0" max="200" step="1" value="10" />
           </div>
-          <p class="hint" data-bolt="ears">Ушки стоят по углам снаружи, стенки остаются заданной толщины. «У стола» — на гранях, которыми половины лежат на столе: без поддержек, болт длиннее. «У разъёма» — у плоскости разъёма с откосом 45°, болт короче. Вынос 0 — ось на грани стенки, отрицательный — в толще стенки.</p>
-          <p class="hint" data-bolt="box">Как раньше: стенки расширяются, чтобы болты прошли в их толще по углам. Больше пластика, зато без выступов.</p>
+          <p class="hint" data-bolt="ears" data-i18n="ears.hint"></p>
+          <p class="hint" data-bolt="box" data-i18n="box.hint"></p>
         </div>
       </section>
 
       <section data-for="kit">
         <div class="row">
-          <label for="kitShape">Опалубка</label>
+          <label for="kitShape" data-i18n="kitShape.label"></label>
           <select id="kitShape">
-            <option value="box">Прямоугольный короб</option>
-            <option value="round">Круглый стакан</option>
-            <option value="outline">По контуру модели</option>
+            <option value="box" data-i18n="kitShape.box"></option>
+            <option value="round" data-i18n="kitShape.round"></option>
+            <option value="outline" data-i18n="kitShape.outline"></option>
           </select>
         </div>
         <div class="row">
-          <label for="pourKit">Литник Ø, мм</label>
+          <label for="pourKit" data-i18n="pour.label"></label>
           <input id="pourKit" type="number" min="3" max="30" step="0.5" value="8" />
         </div>
-        <p class="hint">Литник добавляется, только если модель касается основания маленькой площадью.</p>
+        <p class="hint" data-i18n="pourKit.hint"></p>
       </section>
 
       <section data-for="tray">
-        <p class="hint">Нижняя сторона модели станет открытой стороной ячейки.</p>
+        <p class="hint" data-i18n="tray.hint"></p>
         <div class="grid2">
-          <label>Рядов <input id="rows" type="number" min="1" max="6" value="2" /></label>
-          <label>Столбцов <input id="cols" type="number" min="1" max="6" value="3" /></label>
-          <label>Перегородка, мм <input id="gap" type="number" min="1" max="30" step="0.5" value="4" /></label>
-          <label>Дно, мм <input id="floor" type="number" min="0.8" max="20" step="0.2" value="3" /></label>
-          <label>Бортик, мм <input id="rim" type="number" min="1" max="40" step="0.5" value="6" /></label>
+          <label><span data-i18n="rows.label"></span> <input id="rows" type="number" min="1" max="6" value="2" /></label>
+          <label><span data-i18n="cols.label"></span> <input id="cols" type="number" min="1" max="6" value="3" /></label>
+          <label><span data-i18n="gap.label"></span> <input id="gap" type="number" min="1" max="30" step="0.5" value="4" /></label>
+          <label><span data-i18n="floor.label"></span> <input id="floor" type="number" min="0.8" max="20" step="0.2" value="3" /></label>
+          <label><span data-i18n="rim.label"></span> <input id="rim" type="number" min="1" max="40" step="0.5" value="6" /></label>
         </div>
       </section>
 
       <section data-for="two tray">
         <div class="row">
-          <label for="cornerR">Скругление углов, мм</label>
+          <label for="cornerR" data-i18n="cornerR.label"></label>
           <input id="cornerR" type="number" min="0" max="100" step="0.5" value="6" />
         </div>
         <div class="row">
-          <label for="edgeR">Скругление рёбер сверху/снизу, мм</label>
+          <label for="edgeR" data-i18n="edgeR.label"></label>
           <input id="edgeR" type="number" min="0" max="30" step="0.5" value="0" />
         </div>
       </section>
 
       <section data-for="two kit">
         <div class="row">
-          <label>Раскладка</label>
+          <label data-i18n="layout.label"></label>
           <div class="seg small" id="layout">
-            <button data-v="open" class="on">Для печати</button>
-            <button data-v="assembled">В сборе</button>
+            <button data-v="open" class="on" data-i18n="layout.open"></button>
+            <button data-v="assembled" data-i18n="layout.assembled"></button>
           </div>
         </div>
       </section>
     </fieldset>
 
     <section id="result" hidden>
-      <h2>3. Результат</h2>
+      <h2 data-i18n="sec.result"></h2>
       <div id="warnings"></div>
       <dl id="stats"></dl>
       <ul id="notes"></ul>
       <ul id="parts"></ul>
-      <button id="zip" class="primary">Скачать всё (ZIP: STL + 3MF + README)</button>
+      <button id="zip" class="primary" data-i18n="zip"></button>
     </section>
   </aside>
 
   <main id="view">
     <div id="toolbar">
-      <label><input id="showModel" type="checkbox" /> Модель</label>
-      <label><input id="cut" type="checkbox" /> Разрез</label>
-      <label>Прозрачность <input id="opacity" type="range" min="0.15" max="1" step="0.05" value="1" /></label>
-      <button id="frame">Показать всё</button>
+      <label><input id="showModel" type="checkbox" /> <span data-i18n="view.model"></span></label>
+      <label><input id="cut" type="checkbox" /> <span data-i18n="view.cut"></span></label>
+      <label><span data-i18n="view.opacity"></span> <input id="opacity" type="range" min="0.15" max="1" step="0.05" value="1" /></label>
+      <button id="frame" data-i18n="view.frame"></button>
     </div>
     <div id="status"></div>
-    <div id="empty">Откройте замкнутую модель (STL, OBJ, 3MF), чтобы начать.</div>
+    <div id="empty" data-i18n="empty"></div>
   </main>
 
   <script type="module" src="/src/main.js"></script>

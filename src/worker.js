@@ -42,6 +42,6 @@ self.onmessage = async (e) => {
     else throw new Error('unknown command ' + cmd);
     self.postMessage({ id, ok: true, result }, transferables(result));
   } catch (err) {
-    self.postMessage({ id, ok: false, error: err?.message || String(err) });
+    self.postMessage({ id, ok: false, error: err?.message || String(err), i18n: err?.i18n || null });
   }
 };

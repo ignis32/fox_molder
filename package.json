@@ -1,15 +1,15 @@
 {
-  "name": "silicon-mold",
+  "name": "fox-molder",
   "version": "1.0.0",
-  "description": "Локальный генератор форм для литья",
+  "description": "Casting mold generator that runs in the browser: two-part rigid molds, silicone mold boxes and trays from STL/OBJ/3MF",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "start": "vite build && vite preview --host 127.0.0.1 --port 5180",
-    "test": "node test/engine.test.mjs"
+    "test": "node test/locales.test.mjs && node test/engine.test.mjs"
   },
-  "author": "",
-  "license": "ISC",
+  "author": "ignis32",
+  "license": "MIT",
   "dependencies": {
     "jszip": "^3.10.2",
     "manifold-3d": "^3.5.5",
@@ -19,5 +19,10 @@
     "vite": "^5.4.21"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ignis32/fox_molder.git"
+  },
+  "homepage": "https://ignis32.github.io/fox_molder/"
 }

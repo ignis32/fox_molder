@@ -9,6 +9,16 @@ const ORIENT = {
   side: [0, 90, 0],
 };
 
+// Messages are { key, params } for the UI to translate (see src/locales).
+const m = (key, params) => (params ? { key, params } : { key });
+const r1 = (v) => Math.round(v * 10) / 10;
+
+function engineError(key, params) {
+  const e = new Error(key);
+  e.i18n = m(key, params);
+  return e;
+}
+
 export function createEngine(wasm) {
   const { Manifold, CrossSection, Mesh } = wasm;
 
@@ -40,13 +50,11 @@ export function createEngine(wasm) {
     const status = m.status();
     if (status !== 'NoError') {
       m.delete();
-      throw new Error(
-        `Модель не является замкнутым телом (${status}). Почините её в PrusaSlicer/Bambu Studio («Исправить модель») и загрузите снова.`,
-      );
+      throw engineError('err.notClosed', { status });
     }
     if (m.isEmpty() || m.volume() <= 0) {
       m.delete();
-      throw new Error('Модель пустая или вывернута наизнанку (нулевой объём).');
+      throw engineError('err.empty');
     }
     return m;
   }
@@ -62,7 +70,7 @@ export function createEngine(wasm) {
   }
 
   function prepare({ orientation = 'asis', scale = 100, spin = 0 }) {
-    if (!source) throw new Error('Модель не загружена');
+    if (!source) throw engineError('err.notLoaded');
     if (model) model.delete();
     const r = source.rotate(ORIENT[orientation] || [0, 0, 0]);
     const r2 = r.rotate([0, 0, spin]);
@@ -222,11 +230,11 @@ export function createEngine(wasm) {
     const [x0, y0] = bb.min;
     const [x1, y1, h] = bb.max;
     const w = Math.max(4, P.wall);
-    if (P.wall < 4) warnings.push('Стенка увеличена до 4 мм: тоньше не поместится уплотнительный бортик.');
+    if (P.wall < 4) warnings.push(m('warn.wallMin'));
     // "box" bolt mount: the old way, walls widened so the bolts run inside them.
     const boxBolts = P.closure === 'bolts' && P.boltMount === 'box';
     const wb = boxBolts ? Math.max(w, 2 * (4.5 + Math.max(1.2, P.boltMargin ?? 2))) : w;
-    if (wb > w) notes.push(`Под болты боковые стенки расширены до ${fmt(wb)} мм.`);
+    if (wb > w) notes.push(m('note.wallWidened', { w: r1(wb) }));
     const X0 = x0 - wb, X1 = x1 + wb, Y0 = y0 - wb, Y1 = y1 + wb;
     const Z0 = -w, Z1 = h + w;
 
@@ -267,7 +275,7 @@ export function createEngine(wasm) {
         vents.push(q);
       }
       for (const v of vents) cutters.push(cyl(v[0], v[1], v[2] - 0.5, Z1 + 1, rv, rv, rv > 1.5 ? 32 : 16));
-      if (vents.length) notes.push(`Воздушных каналов: ${vents.length} (Ø${fmt(rv * 2)} мм) в верхних точках полости.`);
+      if (vents.length) notes.push(m('note.vents', { n: vents.length, d: r1(rv * 2) }));
     }
     // Channels are cut again at the very end, so nothing added later can plug them.
     const channels = k(Manifold.union(cutters));
@@ -343,9 +351,9 @@ export function createEngine(wasm) {
       const holes = pinXY.map(([x, y]) => cyl(x, y, p - 0.01, p + hp + 0.6, rp + 0.2, rp * 0.75 + 0.2, 32));
       lower = k(lower.add(k(Manifold.union(pinsM))));
       upper = k(upper.subtract(k(Manifold.union(holes))));
-      if (rp < 2) notes.push(`Штифты уменьшены до Ø${fmt(rp * 2)} мм — мало места на плоскости разъёма.`);
+      if (rp < 2) notes.push(m('note.pinsSmall', { d: r1(rp * 2) }));
     } else {
-      warnings.push('Не нашлось места под штифты-фиксаторы: увеличьте стенку. Половины придётся совмещать по болтам.');
+      warnings.push(m('warn.noPins'));
     }
 
     if (bolts) {
@@ -416,7 +424,7 @@ export function createEngine(wasm) {
       }
       const cut = k(Manifold.union(cuts));
       if (k(cut.intersect(M)).volume() > 0.01) {
-        warnings.push('Отверстие под болт задевает полость. Увеличьте вынос болта или стенку.');
+        warnings.push(m('warn.boltHitsCavity'));
       }
       lower = k(lower.subtract(cut));
       upper = k(upper.subtract(cut));
@@ -424,17 +432,11 @@ export function createEngine(wasm) {
       const std = [10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100];
       const len = std.find((v) => v >= need) || Math.ceil(need);
       const where = boxBolts
-        ? ' Болты проходят в толще стенок.'
+        ? m('note.boltsInWall')
         : full
-          ? ' Ушки на всю высоту.'
-        : bed
-          ? ` Ушки по ${fmt(fh)} мм от стола (снизу и сверху формы), болт идёт снаружи вдоль стенки.`
-          : ` Ушки по ${fmt(fh)} мм от разъёма, под ними откос 45°.`;
-      notes.push(
-        `Крепёж: 4 винта M4×${len} + гайки M4. ` +
-          (nutTop ? 'Гайки — в верхней половине, шляпки — снизу.' : 'Гайки — в нижней половине, шляпки — сверху.') +
-          where,
-      );
+          ? m('note.lugsFull')
+          : m(bed ? 'note.lugsBed' : 'note.lugsParting', { h: r1(fh) });
+      notes.push([m('note.bolts', { len }), m(nutTop ? 'note.nutTop' : 'note.nutBottom'), where]);
     } else if (P.closure === 'bands') {
       const gw = 5, gd = 1.6;
       const grooves = [0.25, 0.75].map((f) => {
@@ -446,7 +448,7 @@ export function createEngine(wasm) {
       const cut = k(Manifold.union(grooves));
       lower = k(lower.subtract(cut));
       upper = k(upper.subtract(cut));
-      notes.push('Две канавки под резинки по ширине формы.');
+      notes.push(m('note.bands'));
     }
 
     // Last step: cavity, pour and vents are cut once more through everything added above.
@@ -457,8 +459,8 @@ export function createEngine(wasm) {
     // Demolding check for each half.
     const uLow = undercut(M, p, 0);
     const uUp = undercut(M, p, h);
-    if (uLow) warnings.push(`Поднутрение в нижней половине на высоте ≈${uLow.z.toFixed(1)} мм — отливка может застрять. Попробуйте другую плоскость разъёма или ориентацию.`);
-    if (uUp) warnings.push(`Поднутрение в верхней половине на высоте ≈${uUp.z.toFixed(1)} мм — отливка может застрять. Попробуйте другую плоскость разъёма или ориентацию.`);
+    if (uLow) warnings.push(m('warn.undercutLow', { z: r1(uLow.z) }));
+    if (uUp) warnings.push(m('warn.undercutUp', { z: r1(uUp.z) }));
 
     const bl = lower.boundingBox(), bu = upper.boundingBox();
     const ext = [0, 1, 2].map((i) => Math.max(bl.max[i], bu.max[i]) - Math.min(bl.min[i], bu.min[i]));
@@ -478,15 +480,15 @@ export function createEngine(wasm) {
     const sprueVol = Math.PI * r * r * (Z1 - zTop);
     return {
       parts: [
-        { name: 'Нижняя половина', file: 'mold_bottom.stl', color: 0x4f8fd6, m: lowerOut },
-        { name: 'Верхняя половина', file: 'mold_top.stl', color: 0xe08a3c, m: upperOut },
+        { name: m('part.bottom'), file: 'mold_bottom.stl', color: 0x4f8fd6, m: lowerOut },
+        { name: m('part.top'), file: 'mold_top.stl', color: 0xe08a3c, m: upperOut },
       ],
-      stats: {
-        'Габарит формы': `${fmt(ext[0])} × ${fmt(ext[1])} × ${fmt(ext[2])} мм`,
-        'Пластик (сплошной)': `${fmt(plastic)} см³ ≈ ${fmt(plastic * 1.24)} г PLA`,
-        'Плоскость разъёма': `${fmt(p)} мм от низа модели`,
-        'Объём отливки': `${fmt(M.volume() / 1000)} мл (+ ≈${fmt(sprueVol / 1000)} мл литник)`,
-      },
+      stats: [
+        ['stat.moldSize', m('stat.sizeValue', { x: r1(ext[0]), y: r1(ext[1]), z: r1(ext[2]) })],
+        ['stat.plastic', m('stat.plasticValue', { cm3: r1(plastic), g: r1(plastic * 1.24) })],
+        ['stat.parting', m('stat.partingValue', { z: r1(p) })],
+        ['stat.castVolume', m('stat.castVolumeSprue', { ml: r1(M.volume() / 1000), sprue: r1(sprueVol / 1000) })],
+      ],
       partingZ: p,
       modelOffset: [0, 0, -Z0],
     };
@@ -535,7 +537,7 @@ export function createEngine(wasm) {
     if (stemH > 0) {
       const lowest = localMaxima(k(model.mirror([0, 0, 1])))[0]; // lowest point of the model
       pieces.push(cyl(lowest[0], lowest[1], baseT - 0.2, lift + Math.min(1, h / 3), r));
-      notes.push(`Модель касается основания малой площадью — добавлен литник Ø${fmt(P.pour)} мм высотой ${stemH} мм.`);
+      notes.push(m('note.stem', { d: r1(P.pour), h: stemH }));
     }
     const baseWithModel = k(Manifold.union(pieces));
 
@@ -549,21 +551,21 @@ export function createEngine(wasm) {
 
     const silicone = inner.area() * innerH - (model.volume() + (stemH ? Math.PI * r * r * stemH : 0));
     const ml = silicone / 1000;
-    if (contact > 0 && stemH === 0) notes.push('Модель вплавлена в основание на 0,2 мм, чтобы стать с ним одним телом.');
+    if (contact > 0 && stemH === 0) notes.push(m('note.fused'));
 
     // A one-piece silicone mold is pulled off upwards; deep undercuts are fine
     // for silicone, so no warning here.
     return {
       parts: [
-        { name: 'Основание с моделью', file: 'kit_base.stl', color: 0x4f8fd6, m: baseWithModel },
-        { name: 'Опалубка (стенки)', file: 'kit_wall.stl', color: 0x8fbf5a, m: wallOut },
+        { name: m('part.kitBase'), file: 'kit_base.stl', color: 0x4f8fd6, m: baseWithModel },
+        { name: m('part.kitWall'), file: 'kit_wall.stl', color: 0x8fbf5a, m: wallOut },
       ],
-      stats: {
-        'Внутренний объём': `${fmt(ml)} мл`,
-        'Силикон (≈1,1 г/мл)': `${fmt(ml * 1.1)} г — замешайте с запасом ~10 %: ${fmt(ml * 1.1 * 1.1)} г`,
-        'Высота заливки': `${fmt(innerH)} мм над основанием`,
-        'Объём отливки': `${fmt(model.volume() / 1000)} мл`,
-      },
+      stats: [
+        ['stat.innerVolume', m('stat.mlValue', { ml: r1(ml) })],
+        ['stat.silicone', m('stat.siliconeValue', { g: r1(ml * 1.1), g2: r1(ml * 1.1 * 1.1) })],
+        ['stat.pourHeight', m('stat.pourHeightValue', { h: r1(innerH) })],
+        ['stat.castVolume', m('stat.mlValue', { ml: r1(model.volume() / 1000) })],
+      ],
       modelOffset: [0, 0, lift],
     };
   }
@@ -600,23 +602,23 @@ export function createEngine(wasm) {
 
     const u = undercut(F, -0.01, -h + 0.05);
     if (u) {
-      warnings.push(`Форма застрянет: ячейка расширяется вглубь на глубине ≈${fmt(-u.z)} мм (поднутрение). Для жёсткого лотка поверните модель или выберите силиконовую форму.`);
+      warnings.push(m('warn.trayUndercut', { z: r1(-u.z) }));
     }
-    if (g < 2) warnings.push('Перегородки тоньше 2 мм могут плохо пропечататься.');
+    if (g < 2) warnings.push(m('warn.thinGap'));
 
     return {
-      parts: [{ name: `Лоток ${nx}×${ny}`, file: 'tray.stl', color: 0x4f8fd6, m: trayM }],
-      stats: {
-        'Габарит лотка': `${fmt(W)} × ${fmt(D)} × ${fmt(h + floor)} мм`,
-        'Ячеек': `${nx * ny}`,
-        'Объём одной ячейки': `${fmt(model.volume() / 1000)} мл`,
-        'Всего материала на заливку': `${fmt((model.volume() * nx * ny) / 1000)} мл`,
-      },
+      parts: [{ name: m('part.tray', { nx, ny }), file: 'tray.stl', color: 0x4f8fd6, m: trayM }],
+      stats: [
+        ['stat.traySize', m('stat.sizeValue', { x: r1(W), y: r1(D), z: r1(h + floor) })],
+        ['stat.cells', m('unit.count', { n: nx * ny })],
+        ['stat.cellVolume', m('stat.mlValue', { ml: r1(model.volume() / 1000) })],
+        ['stat.totalVolume', m('stat.mlValue', { ml: r1((model.volume() * nx * ny) / 1000) })],
+      ],
     };
   }
 
   function build(P) {
-    if (!model) throw new Error('Модель не подготовлена');
+    if (!model) throw engineError('err.notPrepared');
     const warnings = [];
     const notes = [];
     try {
@@ -658,9 +660,6 @@ export function createEngine(wasm) {
   return { load, prepare, build };
 }
 
-function fmt(v) {
-  return (Math.round(v * 10) / 10).toLocaleString('ru-RU');
-}
 
 function clampInt(v, lo, hi) {
   return Math.min(hi, Math.max(lo, Math.round(Number(v) || lo)));

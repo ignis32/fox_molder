@@ -19,6 +19,8 @@ body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
   border-right: 1px solid var(--line); padding: 16px 18px 28px;
 }
 header h1 { font-size: 18px; margin: 0; }
+.titlebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#lang button { padding: 3px 8px; font-size: 12px; flex: none; }
 .sub { color: var(--muted); margin: 4px 0 14px; font-size: 12.5px; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 18px 0 8px; }
 section { margin-bottom: 4px; }

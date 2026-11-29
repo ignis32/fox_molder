@@ -1,5 +1,6 @@
 // Output files: binary STL per part, one 3MF with all parts, README, ZIP.
 import JSZip from 'jszip';
+import { t, getLang } from './i18n.js';
 
 export function stlBinary({ positions, indices }, name = 'part') {
   const n = indices.length / 3;
@@ -43,7 +44,7 @@ export async function make3mf(parts) {
     }
     const tris = [];
     for (let t = 0; t < T.length; t += 3) tris.push(`<triangle v1="${T[t]}" v2="${T[t + 1]}" v3="${T[t + 2]}"/>`);
-    objects += `<object id="${id}" name="${esc(p.name)}" type="model"><mesh><vertices>${verts.join('')}</vertices><triangles>${tris.join('')}</triangles></mesh></object>\n`;
+    objects += `<object id="${id}" name="${esc(t(p.name))}" type="model"><mesh><vertices>${verts.join('')}</vertices><triangles>${tris.join('')}</triangles></mesh></object>\n`;
     items += `<item objectid="${id}"/>`;
   });
   const model = `<?xml version="1.0" encoding="UTF-8"?>
@@ -68,63 +69,30 @@ ${objects}</resources>
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
-const TYPE_NAMES = { two: 'Двухсоставная жёсткая форма', kit: 'Опалубка для силиконовой формы', tray: 'Лоток с ячейками' };
-
-const GUIDE = {
-  two: `## Печать
-- Печатайте обе половины плоскостью разъёма вверх (в раскладке «для печати» они уже так стоят).
-- PLA/PETG, 3–4 периметра, заполнение от 20 %. Поддержки обычно не нужны.
-- Для гладкой отливки: слой 0,12–0,16 мм; полость можно зашкурить и покрыть лаком/эпоксидкой.
-
-## Литьё
-1. Нанесите разделитель (вазелин, воск, спрей для форм) на полость и плоскость разъёма.
-2. Совместите половины по штифтам и стяните (струбцины / болты / резинки).
-3. Лейте медленно через воронку тонкой струйкой; следите, чтобы материал вышел из воздушных каналов.
-4. После отверждения разделите половины, срежьте литник и воздушные каналы с отливки.`,
-  kit: `## Печать
-- Основание печатается вместе с моделью, стенки опалубки — отдельно.
-- Чем глаже поверхность модели, тем глаже силиконовая форма: слой 0,08–0,12 мм, при необходимости шлифовка и лак.
-- Некоторые платиновые силиконы плохо отверждаются на свежей печати (ингибирование) — проверьте на пробнике или покройте модель лаком.
-
-## Заливка силикона
-1. Вставьте стенки в канавку основания и промажьте стык пластилином/термоклеем.
-2. Нанесите разделитель на модель и стенки.
-3. Отмерьте силикон по таблице выше, тщательно смешайте компоненты, при возможности дегазируйте.
-4. Лейте в самую низкую точку тонкой струйкой — так меньше пузырей.
-5. После отверждения снимите стенки и извлеките модель. Отверстие снизу формы — заливочное.`,
-  tray: `## Печать
-- Печатайте лоток дном на стол, ячейками вверх.
-- Для пищевых целей используйте пищевой пластик/покрытие либо отлейте из лотка силиконовую копию.
-
-## Использование
-1. Нанесите разделитель (для шоколада и льда не требуется).
-2. Заполните ячейки вровень с краем, постучите лотком о стол, чтобы вышли пузыри.
-3. После застывания переверните лоток и выдавите отливки.`,
-};
-
 export function readme({ modelName, params, prep, result }) {
-  const lines = [];
-  lines.push(`# Форма для «${modelName}»`, '');
-  lines.push(`Тип: **${TYPE_NAMES[params.type]}**`, '');
-  lines.push(`Создано: ${new Date().toLocaleString('ru-RU')}`, '');
-  lines.push('## Модель');
-  lines.push(`- Размер после масштабирования: ${prep.size.map((v) => v.toFixed(1)).join(' × ')} мм`);
-  lines.push(`- Объём: ${(prep.volume / 1000).toFixed(1)} мл`);
-  lines.push(`- Ориентация: ${params.orientationLabel}, масштаб ${params.scale} %`, '');
-  lines.push('## Параметры формы');
-  for (const [k, v] of Object.entries(result.stats)) lines.push(`- ${k}: ${v}`);
-  for (const n of result.notes) lines.push(`- ${n}`);
-  lines.push('');
+  const L = [];
+  L.push(t('readme.title', { name: modelName }), '');
+  L.push(t('readme.type', { type: t(`readme.typeName.${params.type}`) }), '');
+  L.push(t('readme.created', { date: new Date().toLocaleString(getLang()) }), '');
+  L.push(t('readme.model'));
+  const [x, y, z] = prep.size.map((v) => Math.round(v * 10) / 10);
+  L.push(t('readme.size', { x, y, z }));
+  L.push(t('readme.volume', { ml: Math.round(prep.volume / 100) / 10 }));
+  L.push(t('readme.orient', { o: params.orientationLabel, s: params.scale }), '');
+  L.push(t('readme.params'));
+  for (const [label, value] of result.stats) L.push(`- ${t(label)}: ${t(value)}`);
+  for (const n of result.notes) L.push(`- ${t(n)}`);
+  L.push('');
   if (result.warnings.length) {
-    lines.push('## ⚠ Предупреждения');
-    for (const w of result.warnings) lines.push(`- ${w}`);
-    lines.push('');
+    L.push(t('readme.warnings'));
+    for (const w of result.warnings) L.push(`- ${t(w)}`);
+    L.push('');
   }
-  lines.push('## Файлы');
-  for (const p of result.parts) lines.push(`- \`${p.file}\` — ${p.name}`);
-  lines.push('- `mold.3mf` — все детали одним проектом (PrusaSlicer, Bambu Studio, OrcaSlicer, Cura)', '');
-  lines.push(GUIDE[params.type], '');
-  return lines.join('\n');
+  L.push(t('readme.files'));
+  for (const p of result.parts) L.push(`- \`${p.file}\` — ${t(p.name)}`);
+  L.push(t('readme.file3mf'), '');
+  L.push(t(`readme.guide.${params.type}`), '');
+  return L.join('\n');
 }
 
 export async function makeZip(ctx) {

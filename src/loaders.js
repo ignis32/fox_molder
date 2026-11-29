@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js';
+import { t } from './i18n.js';
 
 export async function parseFile(file) {
   const ext = file.name.split('.').pop().toLowerCase();
@@ -15,7 +16,7 @@ export async function parseFile(file) {
   } else if (ext === '3mf') {
     root = new ThreeMFLoader().parse(await file.arrayBuffer());
   } else {
-    throw new Error('Поддерживаются файлы STL, OBJ и 3MF.');
+    throw new Error(t('err.format'));
   }
   root.updateMatrixWorld(true);
   const meshes = [];
@@ -29,6 +30,6 @@ export async function parseFile(file) {
     });
     g.dispose();
   });
-  if (!meshes.length) throw new Error('В файле не найдено ни одной сетки.');
+  if (!meshes.length) throw new Error(t('err.noMesh'));
   return meshes;
 }
