@@ -66,6 +66,13 @@ self.onmessage = async (e) => {
     else throw new Error('unknown command ' + cmd);
     self.postMessage({ id, ok: true, result }, transferables(result));
   } catch (err) {
+    // An abort inside wasm (usually out of memory) leaves the module unusable;
+    // the page then starts a fresh worker.
+    const msg = String(err?.message || err);
+    if (err instanceof WebAssembly.RuntimeError || /Abort|out of bounds|memory/i.test(msg)) {
+      self.postMessage({ id, ok: false, error: msg, fatal: true, i18n: { key: 'err.engineCrashed' } });
+      return;
+    }
     const preview = err?.preview || null;
     self.postMessage(
       { id, ok: false, error: err?.message || String(err), i18n: err?.i18n || null, preview },

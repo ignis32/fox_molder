@@ -43,8 +43,11 @@ export function langName(code) {
   return locales[code]?._meta?.name || code;
 }
 
+// One decimal is enough for millimetres and millilitres; tiny values such as
+// a 0.002 mm tolerance keep two significant digits instead of becoming 0.
 function fmtNumber(v) {
-  return new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(v);
+  const small = v !== 0 && Math.abs(v) < 0.1;
+  return new Intl.NumberFormat(lang, small ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 1 }).format(v);
 }
 
 // t('key', {n: 2}) or t({key, params}) or t([msg, msg]).

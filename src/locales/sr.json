@@ -166,5 +166,8 @@
   "repair.doneLight": "Model je automatski popravljen: zatvoreno rupa: {holes}, okrenuto strana: {flipped}. Proverite kalup pre štampe.",
   "repair.doneVoxel": "Model je automatski ponovo izgrađen iz zapremine sa korakom {step} mm: detalji sitniji od toga su zaglađeni. Proverite kalup pre štampe.",
   "repair.download": "Preuzmi popravljeni model (STL)",
-  "repair.failed": "Automatska popravka nije uspela: {error}. Popravite model u editoru mreža i učitajte ga ponovo."
+  "repair.failed": "Automatska popravka nije uspela: {error}. Popravite model u editoru mreža i učitajte ga ponovo.",
+  "note.simplified": "Model je imao {from} trouglova, previše za pregledač. Pojednostavljen je na {to} sa tolerancijom {tol} mm (mnogo manje od tačnosti štampe); zapremina se promenila za {dv}%.",
+  "status.simplifying": "Proveravam i pojednostavljujem gust model ({tris} trouglova)… ovo može da potraje do minut.",
+  "err.engineCrashed": "Geometrijskom motoru je ponestalo memorije i ponovo je pokrenut. Probajte jednostavniji model, manju razmeru ili manje ćelija i ponovo otvorite fajl."
 }

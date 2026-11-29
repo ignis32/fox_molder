@@ -19,6 +19,12 @@ function engineError(key, params) {
   return e;
 }
 
+// Very dense meshes (millions of triangles) exhaust the 4 GB wasm memory in
+// the boolean chain. Above this count the model is simplified with a
+// tolerance far below print resolution.
+export const MAX_TRIS = 200000;
+const SIMPLIFY_STEPS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05];
+
 export function createEngine(wasm) {
   const { Manifold, CrossSection, Mesh } = wasm;
 
@@ -70,7 +76,24 @@ export function createEngine(wasm) {
     const parts = meshes.map((m) => fromArrays(m.positions, m.indices));
     source = parts.length === 1 ? parts[0] : Manifold.union(parts);
     if (parts.length > 1) parts.forEach((p) => p.delete());
-    return { tris: source.numTri(), volume: source.volume() };
+    const simplified = limitDetail();
+    return { tris: source.numTri(), volume: source.volume(), simplified };
+  }
+
+  // Simplifies `source` in steps until it has at most MAX_TRIS triangles.
+  function limitDetail() {
+    const from = source.numTri();
+    if (from <= MAX_TRIS) return null;
+    const v0 = source.volume();
+    let tol = 0;
+    for (const t of SIMPLIFY_STEPS) {
+      const s = source.simplify(t);
+      source.delete();
+      source = s;
+      tol = t;
+      if (source.numTri() <= MAX_TRIS) break;
+    }
+    return { from, to: source.numTri(), tol, dv: Math.round(Math.abs(source.volume() / v0 - 1) * 10000) / 100 };
   }
 
   // Takes an already valid solid (from the repair step).
@@ -79,7 +102,8 @@ export function createEngine(wasm) {
     if (model) model.delete();
     model = null;
     source = m;
-    return { tris: source.numTri(), volume: source.volume() };
+    const simplified = limitDetail();
+    return { tris: source.numTri(), volume: source.volume(), simplified };
   }
 
   function prepare({ orientation = 'asis', scale = 100, spin = 0 }) {

@@ -7,16 +7,27 @@ const $ = (id) => document.getElementById(id);
 const viewer = new Viewer($('view'));
 
 // ---------- worker RPC ----------
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+let worker;
 let seq = 0;
 const pending = new Map();
-worker.onmessage = (e) => {
-  const { id, ok, result, error, i18n } = e.data;
-  const p = pending.get(id);
-  pending.delete(id);
-  ok ? p.resolve(result) : p.reject(Object.assign(new Error(error), { i18n, preview: e.data.preview }));
-};
-worker.onerror = (e) => setStatus('status.engineError', { error: e.message });
+function startWorker() {
+  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = (e) => {
+    const { id, ok, result, error, i18n, fatal } = e.data;
+    const p = pending.get(id);
+    pending.delete(id);
+    if (fatal) {
+      // The wasm module is broken after an abort: replace the worker.
+      worker.terminate();
+      startWorker();
+      for (const q of pending.values()) q.reject(Object.assign(new Error(error), { i18n, fatal }));
+      pending.clear();
+    }
+    ok ? p.resolve(result) : p.reject(Object.assign(new Error(error), { i18n, fatal, preview: e.data.preview }));
+  };
+  worker.onerror = (e) => setStatus('status.engineError', { error: e.message });
+}
+startWorker();
 function call(cmd, args, transfer = []) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
@@ -130,8 +141,13 @@ async function run(stage) {
     setStatus(null);
   } catch (err) {
     state.result = null;
-    showError(errMsg(err));
     setStatus(null);
+    if (err.fatal) {
+      resetModel();
+      showDialog({ title: 'dialog.errorTitle', text: errMsg(err) });
+    } else {
+      showError(errMsg(err));
+    }
   } finally {
     busy = false;
     if (again) {
@@ -258,16 +274,34 @@ $('dialogClose').onclick = () => showDialog(null);
 
 // ---------- repair ----------
 let repairInfo = null; // { method, info, mesh } after a successful auto-repair
+let simplifyInfo = null; // { from, to, tol, dv } when a dense model was simplified
 function renderRepairNote() {
   const box = $('repairNote');
-  box.hidden = !repairInfo;
-  if (!repairInfo) return;
-  const text = repairInfo.method === 'voxel'
-    ? t('repair.doneVoxel', { step: repairInfo.info.step })
-    : t('repair.doneLight', { holes: repairInfo.info.holes, flipped: repairInfo.info.flipped });
-  box.innerHTML = `<div class="warn">${escapeHtml(text)}<button id="repairDl">${escapeHtml(t('repair.download'))}</button></div>`;
-  $('repairDl').onclick = () =>
-    download(new Blob([stlBinary(repairInfo.mesh, 'repaired')], { type: 'model/stl' }), `${baseName()}_repaired.stl`);
+  box.hidden = !repairInfo && !simplifyInfo;
+  box.innerHTML = '';
+  if (repairInfo) {
+    const text = repairInfo.method === 'voxel'
+      ? t('repair.doneVoxel', { step: repairInfo.info.step })
+      : t('repair.doneLight', { holes: repairInfo.info.holes, flipped: repairInfo.info.flipped });
+    box.innerHTML += `<div class="warn">${escapeHtml(text)}<button id="repairDl">${escapeHtml(t('repair.download'))}</button></div>`;
+  }
+  if (simplifyInfo) box.innerHTML += `<div class="warn">${escapeHtml(t('note.simplified', simplifyInfo))}</div>`;
+  if (repairInfo) {
+    $('repairDl').onclick = () =>
+      download(new Blob([stlBinary(repairInfo.mesh, 'repaired')], { type: 'model/stl' }), `${baseName()}_repaired.stl`);
+  }
+}
+
+function resetModel() {
+  state.modelName = null;
+  state.prep = null;
+  repairInfo = null;
+  simplifyInfo = null;
+  renderRepairNote();
+  $('controls').disabled = true;
+  $('modelInfo').hidden = true;
+  $('result').hidden = true;
+  viewer.setParts([]);
 }
 
 $('repairBtn').onclick = async () => {
@@ -276,6 +310,7 @@ $('repairBtn').onclick = async () => {
     setStatus('status.repairing');
     const r = await call('repair', {});
     repairInfo = { method: r.method, info: r.info, mesh: r.mesh };
+    simplifyInfo = r.simplified;
     state.modelName = pendingName;
     state.tris = r.tris;
     $('controls').disabled = false;
@@ -293,6 +328,7 @@ async function openFile(file) {
   if (!file) return;
   pendingName = file.name;
   repairInfo = null;
+  simplifyInfo = null;
   renderRepairNote();
   showDialog(null);
   try {
@@ -300,19 +336,18 @@ async function openFile(file) {
     const meshes = await parseFile(file);
     setStatus('status.checking');
     const transfer = meshes.flatMap((m) => [m.positions.buffer, m.indices?.buffer].filter(Boolean));
+    const tris = meshes.reduce((n, m) => n + (m.indices ? m.indices.length : m.positions.length / 3) / 3, 0);
+    if (tris > 200000) setStatus('status.simplifying', { tris });
     const loaded = await call('load', { meshes }, transfer);
+    simplifyInfo = loaded.simplified;
+    renderRepairNote();
     state.modelName = file.name;
     state.tris = loaded.tris;
     $('controls').disabled = false;
     await run('prepare');
   } catch (err) {
     setStatus(null);
-    state.modelName = null;
-    state.prep = null;
-    $('controls').disabled = true;
-    $('modelInfo').hidden = true;
-    $('result').hidden = true;
-    viewer.setParts([]);
+    resetModel();
     if (err.preview) {
       // Show the broken mesh behind the dialog.
       viewer.setModel(err.preview);

@@ -166,5 +166,8 @@
   "repair.doneLight": "The model was repaired automatically: {holes} holes filled, {flipped} faces flipped. Check the mold before printing.",
   "repair.doneVoxel": "The model was rebuilt automatically from its volume with a {step} mm step: details finer than that are smoothed. Check the mold before printing.",
   "repair.download": "Download the repaired model (STL)",
-  "repair.failed": "Automatic repair failed: {error}. Repair the model in a mesh editor and load it again."
+  "repair.failed": "Automatic repair failed: {error}. Repair the model in a mesh editor and load it again.",
+  "note.simplified": "The model had {from} triangles, which is too many for the browser. It was simplified to {to} with a {tol} mm tolerance (well below print resolution); volume changed by {dv}%.",
+  "status.simplifying": "Checking and simplifying a dense model ({tris} triangles)… this can take up to a minute.",
+  "err.engineCrashed": "The geometry engine ran out of memory and was restarted. Try a simpler model, a smaller scale or fewer cells, and open the file again."
 }
