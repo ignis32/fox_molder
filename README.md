@@ -18,6 +18,8 @@ Interface languages: English, Russian, Serbian (Latin). See [Adding a language](
 
 Every result shows the mold size, the plastic volume, the casting volume and printing notes.
 
+**Broken models.** If a model is not watertight, the tool says what is wrong (open and non-manifold edges) and offers an automatic repair: first it welds vertices, fixes flipped faces and fills holes, keeping all detail; if that is not enough, it rebuilds the shape from its volume (voxel ray-parity with a 3-axis vote, then manifold's level set), which smooths details finer than about 0.3 mm. The repaired model can be downloaded as STL.
+
 ## Run locally
 
 Requires Node.js 18+.
@@ -44,6 +46,7 @@ The `dist/` folder is a static site: serve it with any web server (nginx, `npx v
 | `src/main.js` | UI and the load → prepare → build pipeline. |
 | `src/viewer.js` | three.js preview. |
 | `src/export.js` | STL, 3MF, README and ZIP output. |
+| `src/repair.js` | Automatic repair of non-watertight meshes. |
 | `src/i18n.js`, `src/locales/` | Translations. |
 
 ## Adding a language

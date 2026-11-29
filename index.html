@@ -23,6 +23,7 @@
         <span data-i18n="drop.sub"></span>
       </label>
       <div id="modelInfo" class="info" hidden></div>
+      <div id="repairNote" hidden></div>
     </section>
 
     <fieldset id="controls" disabled>
@@ -212,6 +213,20 @@
       <button id="frame" data-i18n="view.frame"></button>
     </div>
     <div id="status"></div>
+    <div id="dialog" class="dialog" hidden>
+      <div class="card" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <h3 id="dialogTitle"></h3>
+        <p id="dialogText"></p>
+        <div id="dialogRepair" hidden>
+          <p data-i18n="repair.explain"></p>
+          <p class="warn" data-i18n="repair.warning"></p>
+        </div>
+        <div class="actions">
+          <button id="repairBtn" class="primary" data-i18n="repair.button" hidden></button>
+          <button id="dialogClose" data-i18n="dialog.close"></button>
+        </div>
+      </div>
+    </div>
     <div id="empty" data-i18n="empty"></div>
   </main>
 

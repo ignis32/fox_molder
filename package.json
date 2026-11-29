@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "start": "vite build && vite preview --host 127.0.0.1 --port 5180",
-    "test": "node test/locales.test.mjs && node test/engine.test.mjs"
+    "test": "node test/locales.test.mjs && node test/repair.test.mjs && node test/engine.test.mjs"
   },
   "author": "ignis32",
   "license": "MIT",

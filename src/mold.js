@@ -46,11 +46,15 @@ export function createEngine(wasm) {
   function fromArrays(positions, indices) {
     const mesh = new Mesh({ numProp: 3, vertProperties: positions, triVerts: indices });
     mesh.merge();
-    const m = new Manifold(mesh);
-    const status = m.status();
-    if (status !== 'NoError') {
+    let m;
+    try {
+      m = new Manifold(mesh); // throws "Not manifold" for open meshes
+    } catch {
+      throw engineError('err.notClosed');
+    }
+    if (m.status() !== 'NoError') {
       m.delete();
-      throw engineError('err.notClosed', { status });
+      throw engineError('err.notClosed');
     }
     if (m.isEmpty() || m.volume() <= 0) {
       m.delete();
@@ -66,6 +70,15 @@ export function createEngine(wasm) {
     const parts = meshes.map((m) => fromArrays(m.positions, m.indices));
     source = parts.length === 1 ? parts[0] : Manifold.union(parts);
     if (parts.length > 1) parts.forEach((p) => p.delete());
+    return { tris: source.numTri(), volume: source.volume() };
+  }
+
+  // Takes an already valid solid (from the repair step).
+  function loadSolid(m) {
+    if (source) source.delete();
+    if (model) model.delete();
+    model = null;
+    source = m;
     return { tris: source.numTri(), volume: source.volume() };
   }
 
@@ -657,7 +670,7 @@ export function createEngine(wasm) {
     return { positions, indices: new Uint32Array(mesh.triVerts) };
   }
 
-  return { load, prepare, build };
+  return { load, loadSolid, prepare, build };
 }
 
 

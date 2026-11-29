@@ -1,18 +1,16 @@
 {
-  "_meta": { "name": "Srpski" },
-
+  "_meta": {
+    "name": "Srpski"
+  },
   "app.title": "Fox Molder — generator kalupa za livenje",
   "app.name": "Fox Molder",
   "app.sub": "Sve se računa na ovom računaru; fajlovi se nigde ne šalju.",
-
   "drop.title": "Otvori model",
   "drop.sub": "STL, OBJ ili 3MF, ili prevucite fajl ovde",
   "empty": "Otvorite zatvoren (vodonepropusan) model (STL, OBJ, 3MF) da biste počeli.",
-
   "sec.model": "1. Model",
   "sec.type": "2. Vrsta kalupa",
   "sec.result": "3. Rezultat",
-
   "orientation.label": "Položaj",
   "orientation.asis": "Kako jeste",
   "orientation.upside": "Naopako",
@@ -20,14 +18,12 @@
   "orientation.side": "Na bok",
   "spin.label": "Rotacija oko Z",
   "scale.label": "Razmera, %",
-
   "type.two": "Dvodelni",
   "type.kit": "Za silikon",
   "type.tray": "Tacna",
   "hint.two": "Krut kalup od dve polovine sa čivijama, ulivnikom i vazdušnim kanalima. Za smolu, vosak, sapun, gips, beton.",
   "hint.kit": "Štampa se osnova sa modelom i zidovi. Nalijete silikon i dobijete fleksibilan kalup u koji posle livete odlivke.",
   "hint.tray": "Ravna tacna sa do 6×6 ćelija. Za led, čokoladu, sapun, sveće. Proverava da li će se odlivak zaglaviti.",
-
   "wall.label": "Zid oko modela, mm",
   "kitWall.label": "Sloj silikona oko modela, mm",
   "parting.label": "Ravan razdvajanja",
@@ -38,7 +34,6 @@
   "vent.label": "Vazdušni kanali",
   "ventD.label": "Vazdušni kanal Ø, mm",
   "lip.label": "Zaptivni rub oko šupljine",
-
   "closure.label": "Spajanje",
   "closure.bolts": "M4 zavrtnji u uglovima",
   "closure.clamps": "Stege (ništa se ne dodaje)",
@@ -58,33 +53,28 @@
   "earH.label": "Visina uški, mm",
   "ears.hint": "Uške su spolja u uglovima, pa zidovi zadržavaju zadatu debljinu. „Uz podlogu”: na stranama kojima polovine leže na podlozi štampača, bez podrške, duži zavrtanj. „Uz razdvajanje”: pored ravni razdvajanja sa kosinom od 45°, kraći zavrtanj. Pomak 0 stavlja osu na površinu zida; negativan je stavlja u zid.",
   "box.hint": "Prvobitni raspored: zidovi se podebljavaju da bi zavrtnji prolazili kroz njih u uglovima. Više plastike, ništa ne viri.",
-
   "kitShape.label": "Oplata",
   "kitShape.box": "Pravougaona kutija",
   "kitShape.round": "Okrugla čaša",
   "kitShape.outline": "Po obrisu modela",
   "pourKit.hint": "Ulivnik se dodaje samo ako model dodiruje osnovu malom površinom.",
-
   "tray.hint": "Donja strana modela postaje otvorena strana svake ćelije.",
   "rows.label": "Redova",
   "cols.label": "Kolona",
   "gap.label": "Pregrada, mm",
   "floor.label": "Dno, mm",
   "rim.label": "Rub, mm",
-
   "cornerR.label": "Zaobljenje uglova, mm",
   "edgeR.label": "Zaobljenje gornjih/donjih ivica, mm",
   "layout.label": "Raspored",
   "layout.open": "Za štampu",
   "layout.assembled": "Sklopljeno",
-
   "zip": "Preuzmi sve (ZIP: STL + 3MF + README)",
   "view.model": "Model",
   "view.cut": "Presek",
   "view.opacity": "Providnost",
   "view.frame": "Prikaži sve",
   "lang.label": "Jezik",
-
   "status.engineLoading": "Učitavanje motora…",
   "status.engineFailed": "Motor nije mogao da se učita: {error}",
   "status.engineError": "Greška motora: {error}",
@@ -93,28 +83,24 @@
   "status.preparing": "Pripremam model…",
   "status.building": "Pravim kalup…",
   "status.zipping": "Pakujem arhivu…",
-
   "info.model": "{x} × {y} × {z} mm · {ml} ml · {tris} trougl.",
   "unit.mm": "{v} mm",
   "unit.count": "{n}",
   "part.tris": "{file} · {tris} trougl.",
   "stat.time": "Vreme računanja",
   "stat.timeValue": "{s} s",
-
   "err.zip": "Arhiva nije mogla da se napravi: {error}",
   "err.format": "Podržani fajlovi: STL, OBJ i 3MF.",
   "err.noMesh": "U fajlu nema nijedne mreže.",
-  "err.notClosed": "Model nije zatvoreno telo ({status}). Popravite ga u PrusaSlicer/Bambu Studio („Popravi model”) i učitajte ponovo.",
+  "err.notClosed": "Model nije zatvoreno telo: otvorenih ivica (rupa): {open}, ivica koje dele tri ili više strana: {bad}.",
   "err.empty": "Model je prazan ili izvrnut (nulta zapremina).",
   "err.notLoaded": "Model nije učitan.",
   "err.notPrepared": "Model nije pripremljen.",
-
   "part.bottom": "Donja polovina",
   "part.top": "Gornja polovina",
   "part.kitBase": "Osnova sa modelom",
   "part.kitWall": "Zidovi oplate",
   "part.tray": "Tacna {nx}×{ny}",
-
   "warn.wallMin": "Zid povećan na 4 mm: u tanjem nema mesta za zaptivni rub.",
   "note.wallWidened": "Bočni zidovi podebljani na {w} mm zbog zavrtanja.",
   "note.vents": "Vazdušnih kanala: {n} (Ø{d} mm) u najvišim tačkama šupljine.",
@@ -135,7 +121,6 @@
   "note.fused": "Model je utisnut 0,2 mm u osnovu da bi se štampali kao jedno telo.",
   "warn.trayUndercut": "Odlivak će se zaglaviti: ćelija se širi u dubinu na ≈{z} mm (podsek). Za krutu tacnu okrenite model ili izaberite silikonski kalup.",
   "warn.thinGap": "Pregrade tanje od 2 mm možda se neće dobro odštampati.",
-
   "stat.moldSize": "Dimenzije kalupa",
   "stat.traySize": "Dimenzije tacne",
   "stat.sizeValue": "{x} × {y} × {z} mm",
@@ -154,7 +139,6 @@
   "stat.cells": "Ćelija",
   "stat.cellVolume": "Zapremina jedne ćelije",
   "stat.totalVolume": "Ukupno materijala za livenje",
-
   "readme.title": "# Kalup za „{name}”",
   "readme.type": "Vrsta: **{type}**",
   "readme.created": "Napravljeno: {date}",
@@ -171,5 +155,16 @@
   "readme.typeName.tray": "Tacna sa ćelijama",
   "readme.guide.two": "## Štampa\n- Štampajte obe polovine sa ravni razdvajanja okrenutom nagore (raspored „Za štampu” ih već tako postavlja).\n- PLA/PETG, 3–4 perimetra, ispuna 20%+. Podrška obično nije potrebna.\n- Za gladak odlivak: slojevi 0,12–0,16 mm; šupljinu možete izbrusiti i premazati lakom/epoksidom.\n\n## Livenje\n1. Nanesite separator (vazelin, vosak, sprej za kalupe) na šupljinu i ravan razdvajanja.\n2. Poravnajte polovine na čivijama i stegnite ih (stege / zavrtnji / gumice).\n3. Lijte polako tankim mlazom kroz levak dok materijal ne izađe iz vazdušnih kanala.\n4. Kada se stvrdne, razdvojite polovine i odsecite ulivnik i kanale sa odlivka.",
   "readme.guide.kit": "## Štampa\n- Osnova se štampa zajedno sa modelom, zidovi oplate posebno.\n- Što je model glađi, to je silikonski kalup glađi: slojevi 0,08–0,12 mm, po potrebi brušenje i lak.\n- Neki platinski silikoni se loše stvrdnjavaju uz svežu štampu (inhibicija): probajte na uzorku ili premažite model lakom.\n\n## Nalivanje silikona\n1. Umetnite zidove u žleb osnove i zaptijte spoj plastelinom/vrućim lepkom.\n2. Nanesite separator na model i zidove.\n3. Odmerite silikon prema tabeli iznad, dobro izmešajte komponente, degazirajte ako možete.\n4. Lijte u najnižu tačku tankim mlazom da bude manje mehurića.\n5. Kada se stvrdne, skinite zidove i izvadite model. Otvor na dnu kalupa je otvor za nalivanje.",
-  "readme.guide.tray": "## Štampa\n- Štampajte tacnu dnom na podlogu, ćelijama nagore.\n- Za hranu koristite materijal/premaz bezbedan za hranu ili izlijte silikonsku kopiju iz tacne.\n\n## Upotreba\n1. Nanesite separator (nije potreban za čokoladu i led).\n2. Napunite ćelije do ruba i lupnite tacnom o sto da izađu mehurići.\n3. Kada se stegne, okrenite tacnu i istisnite odlivke."
+  "readme.guide.tray": "## Štampa\n- Štampajte tacnu dnom na podlogu, ćelijama nagore.\n- Za hranu koristite materijal/premaz bezbedan za hranu ili izlijte silikonsku kopiju iz tacne.\n\n## Upotreba\n1. Nanesite separator (nije potreban za čokoladu i led).\n2. Napunite ćelije do ruba i lupnite tacnom o sto da izađu mehurići.\n3. Kada se stegne, okrenite tacnu i istisnite odlivke.",
+  "dialog.errorTitle": "Model nije mogao da se otvori",
+  "dialog.close": "Zatvori",
+  "repair.title": "Model nije vodonepropusan",
+  "repair.explain": "Za kalup je potrebno zatvoreno telo. Popravite fajl u PrusaSlicer ili Bambu Studio („Popravi model”), Meshmixer ili Blender, ili probajte automatsku popravku ovde.",
+  "repair.warning": "Automatska popravka spaja temena, ispravlja okrenute strane i zatvara rupe. Ako to nije dovoljno, ponovo gradi oblik iz zapremine, pri čemu se detalji sitniji od ~0,3 mm zaglađuju. Rezultat možda neće biti optimalan: proverite ga pre štampe.",
+  "repair.button": "Popravi automatski",
+  "status.repairing": "Popravljam model… ovo može da potraje do minut.",
+  "repair.doneLight": "Model je automatski popravljen: zatvoreno rupa: {holes}, okrenuto strana: {flipped}. Proverite kalup pre štampe.",
+  "repair.doneVoxel": "Model je automatski ponovo izgrađen iz zapremine sa korakom {step} mm: detalji sitniji od toga su zaglađeni. Proverite kalup pre štampe.",
+  "repair.download": "Preuzmi popravljeni model (STL)",
+  "repair.failed": "Automatska popravka nije uspela: {error}. Popravite model u editoru mreža i učitajte ga ponovo."
 }

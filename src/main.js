@@ -14,7 +14,7 @@ worker.onmessage = (e) => {
   const { id, ok, result, error, i18n } = e.data;
   const p = pending.get(id);
   pending.delete(id);
-  ok ? p.resolve(result) : p.reject(Object.assign(new Error(error), { i18n }));
+  ok ? p.resolve(result) : p.reject(Object.assign(new Error(error), { i18n, preview: e.data.preview }));
 };
 worker.onerror = (e) => setStatus('status.engineError', { error: e.message });
 function call(cmd, args, transfer = []) {
@@ -240,9 +240,61 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 
+// ---------- centered dialog for load errors ----------
+let dialogMsg = null; // { title, text, canRepair }
+function showDialog(msg) {
+  dialogMsg = msg;
+  renderDialog();
+}
+function renderDialog() {
+  $('dialog').hidden = !dialogMsg;
+  if (!dialogMsg) return;
+  $('dialogTitle').textContent = t(dialogMsg.title);
+  $('dialogText').textContent = t(dialogMsg.text);
+  $('dialogRepair').hidden = !dialogMsg.canRepair;
+  $('repairBtn').hidden = !dialogMsg.canRepair;
+}
+$('dialogClose').onclick = () => showDialog(null);
+
+// ---------- repair ----------
+let repairInfo = null; // { method, info, mesh } after a successful auto-repair
+function renderRepairNote() {
+  const box = $('repairNote');
+  box.hidden = !repairInfo;
+  if (!repairInfo) return;
+  const text = repairInfo.method === 'voxel'
+    ? t('repair.doneVoxel', { step: repairInfo.info.step })
+    : t('repair.doneLight', { holes: repairInfo.info.holes, flipped: repairInfo.info.flipped });
+  box.innerHTML = `<div class="warn">${escapeHtml(text)}<button id="repairDl">${escapeHtml(t('repair.download'))}</button></div>`;
+  $('repairDl').onclick = () =>
+    download(new Blob([stlBinary(repairInfo.mesh, 'repaired')], { type: 'model/stl' }), `${baseName()}_repaired.stl`);
+}
+
+$('repairBtn').onclick = async () => {
+  showDialog(null);
+  try {
+    setStatus('status.repairing');
+    const r = await call('repair', {});
+    repairInfo = { method: r.method, info: r.info, mesh: r.mesh };
+    state.modelName = pendingName;
+    state.tris = r.tris;
+    $('controls').disabled = false;
+    renderRepairNote();
+    await run('prepare');
+  } catch (err) {
+    setStatus(null);
+    showDialog({ title: 'dialog.errorTitle', text: { key: 'repair.failed', params: { error: t(errMsg(err)) } } });
+  }
+};
+
 // ---------- file input ----------
+let pendingName = null;
 async function openFile(file) {
   if (!file) return;
+  pendingName = file.name;
+  repairInfo = null;
+  renderRepairNote();
+  showDialog(null);
   try {
     setStatus('status.reading');
     const meshes = await parseFile(file);
@@ -255,7 +307,22 @@ async function openFile(file) {
     await run('prepare');
   } catch (err) {
     setStatus(null);
-    showError(errMsg(err));
+    state.modelName = null;
+    state.prep = null;
+    $('controls').disabled = true;
+    $('modelInfo').hidden = true;
+    $('result').hidden = true;
+    viewer.setParts([]);
+    if (err.preview) {
+      // Show the broken mesh behind the dialog.
+      viewer.setModel(err.preview);
+      viewer.showModel(true);
+      viewer.modelGroup.position.set(0, 0, 0);
+      viewer.frame(viewer.modelGroup);
+      $('empty').hidden = true;
+    }
+    const notClosed = err.i18n?.key === 'err.notClosed';
+    showDialog({ title: notClosed ? 'repair.title' : 'dialog.errorTitle', text: errMsg(err), canRepair: notClosed });
   }
 }
 
@@ -344,6 +411,8 @@ onLangChange(() => {
   syncVisibility();
   renderStatus();
   renderModelInfo();
+  renderDialog();
+  renderRepairNote();
   if (state.result) {
     renderResultText();
     renderPartNames();

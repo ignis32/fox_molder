@@ -97,4 +97,21 @@ button { font: inherit; }
 }
 #status.on { display: block; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.dialog {
+  position: absolute; inset: 0; display: grid; place-items: center; background: #0d0f12b3; z-index: 5; padding: 20px;
+}
+.dialog .card {
+  max-width: 480px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 20px 22px; box-shadow: 0 20px 60px #0008;
+}
+.dialog h3 { margin: 0 0 10px; font-size: 17px; color: var(--err); }
+.dialog h3.ok { color: var(--text); }
+.dialog p { margin: 0 0 10px; }
+.dialog .actions { display: flex; gap: 10px; margin-top: 14px; }
+.dialog .actions button { flex: 1; margin: 0; padding: 9px; border-radius: 8px; cursor: pointer; }
+.dialog #dialogClose { background: transparent; color: var(--text); border: 1px solid var(--line); }
+#repairNote .warn button {
+  display: block; margin-top: 6px; background: transparent; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
 [hidden] { display: none !important; }

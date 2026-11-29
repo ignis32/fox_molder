@@ -91,7 +91,7 @@
   "err.zip": "Could not build the archive: {error}",
   "err.format": "Supported files: STL, OBJ and 3MF.",
   "err.noMesh": "The file has no meshes.",
-  "err.notClosed": "The model is not a closed solid ({status}). Repair it in PrusaSlicer/Bambu Studio (“Fix model”) and load it again.",
+  "err.notClosed": "The model is not a closed solid: {open} open edges (holes), {bad} edges shared by more than two faces.",
   "err.empty": "The model is empty or inside out (zero volume).",
   "err.notLoaded": "No model loaded.",
   "err.notPrepared": "The model is not prepared.",
@@ -155,5 +155,16 @@
   "readme.guide.two": "## Printing\n- Print both halves with the parting face up (the “For printing” layout already places them so).\n- PLA/PETG, 3–4 perimeters, 20%+ infill. Supports are usually not needed.\n- For a smooth casting: 0.12–0.16 mm layers; the cavity can be sanded and coated with varnish/epoxy.\n\n## Casting\n1. Apply a release agent (petroleum jelly, wax, mold release spray) to the cavity and the parting face.\n2. Align the halves on the pins and clamp them (clamps / bolts / rubber bands).\n3. Pour slowly in a thin stream through the funnel until material comes out of the air vents.\n4. Once cured, split the halves and trim the sprue and vents off the casting.",
   "readme.guide.kit": "## Printing\n- The base prints together with the model; the box walls print separately.\n- The smoother the model, the smoother the silicone mold: 0.08–0.12 mm layers, sand and varnish if needed.\n- Some platinum silicones cure poorly against fresh prints (cure inhibition): test on a sample or varnish the model.\n\n## Pouring silicone\n1. Fit the walls into the groove in the base and seal the joint with plasticine/hot glue.\n2. Apply a release agent to the model and the walls.\n3. Measure the silicone using the table above, mix the parts thoroughly, degas if you can.\n4. Pour into the lowest point in a thin stream to avoid bubbles.\n5. Once cured, remove the walls and take the model out. The opening at the bottom of the mold is the pour hole.",
   "readme.guide.tray": "## Printing\n- Print the tray bottom down, cells up.\n- For food use, print in food-safe material/coating or cast a silicone copy from the tray.\n\n## Use\n1. Apply a release agent (not needed for chocolate or ice).\n2. Fill the cells level with the rim and tap the tray on the table to release bubbles.\n3. Once set, turn the tray over and push the castings out.",
-  "unit.count": "{n}"
+  "unit.count": "{n}",
+  "dialog.errorTitle": "Could not open the model",
+  "dialog.close": "Close",
+  "repair.title": "The model is not watertight",
+  "repair.explain": "A mold needs a closed solid. You can fix the file in PrusaSlicer or Bambu Studio (“Fix model”), Meshmixer or Blender, or try the automatic repair here.",
+  "repair.warning": "Automatic repair welds vertices, fixes flipped faces and fills holes. If that is not enough, it rebuilds the shape from its volume, which smooths details finer than about 0.3 mm. The result may be suboptimal: check it before printing.",
+  "repair.button": "Repair automatically",
+  "status.repairing": "Repairing the model… this can take up to a minute.",
+  "repair.doneLight": "The model was repaired automatically: {holes} holes filled, {flipped} faces flipped. Check the mold before printing.",
+  "repair.doneVoxel": "The model was rebuilt automatically from its volume with a {step} mm step: details finer than that are smoothed. Check the mold before printing.",
+  "repair.download": "Download the repaired model (STL)",
+  "repair.failed": "Automatic repair failed: {error}. Repair the model in a mesh editor and load it again."
 }
