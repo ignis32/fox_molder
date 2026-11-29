@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Container files for the local deployment live outside this repo.
+Dockerfile
+nginx.conf
+.dockerignore

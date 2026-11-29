@@ -1,0 +1,23 @@
+{
+  "name": "silicon-mold",
+  "version": "1.0.0",
+  "description": "Локальный генератор форм для литья",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "vite build && vite preview --host 127.0.0.1 --port 5180",
+    "test": "node test/engine.test.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "manifold-3d": "^3.5.5",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.21"
+  },
+  "type": "module",
+  "private": true
+}
